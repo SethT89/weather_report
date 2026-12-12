@@ -2,12 +2,12 @@ name: Build weather card
 
 on:
   schedule:
-    # GitHub's clock is UTC. These times cover Central time in winter (UTC-6) and
-    # summer (UTC-5); build.py --scheduled only builds when it's actually
-    # ~5:30 AM, ~6:00 AM (backup) or ~4:00 PM in Arlington.
-    - cron: "30 10,11 * * *"
-    - cron: "0 11,12 * * *"
-    - cron: "0 21,22 * * *"
+    # Backup only: the Cloudflare Worker starts the main builds on time (GitHub's own
+    # schedule can run late or not at all). Times are UTC and cover Central time in
+    # winter (UTC-6) and summer (UTC-5); build.py --scheduled only builds inside the
+    # local build windows, and skips if a card for the day was built in the last 90 min.
+    - cron: "47 10,11 * * *"
+    - cron: "17 21,22 * * *"
   workflow_dispatch:
     inputs:
       target:
@@ -15,6 +15,10 @@ on:
         type: choice
         options: [auto, today, tomorrow]
         default: auto
+      scheduled:
+        description: "Started by the Worker's timer (skip if not a build time)"
+        type: boolean
+        default: false
 
 concurrency:
   group: build-card
@@ -41,7 +45,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.scheduled }}" = "true" ]; then
             python build.py --scheduled --upload
           else
             python build.py --upload --target "${{ inputs.target || 'auto' }}"
