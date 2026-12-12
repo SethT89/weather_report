@@ -19,3 +19,25 @@ downloads it and prints it on the home printer when she holds the button.
 
 Cards are written for the day they describe ("Saturday, December 12"),
 not for the time they print.
+
+## Where to change things
+
+| To change… | Edit |
+|---|---|
+| Name, location, outfit thresholds, timeline style | `settings.py` |
+| The weather report words | `words.py` (add lines to any list) |
+| What to wear and the banner/tip rules | `rules.py` |
+| How the card looks | `template/card.html` |
+| Clothing pictures | `template/icons/clothes/*.svg` |
+
+## Build a card by hand
+
+GitHub → **Actions** → **Build weather card** → **Run workflow**. When it finishes,
+open the run and download **weather-card** (has `card.png` to look at and
+`card.pwg` for the printer).
+
+Locally: `pip install -r requirements.txt`, `python -m playwright install chromium`,
+then `python build.py` (or `--forecast-file tests/sample_forecast.json` to skip the
+internet).
+
+Icons: [Tabler Icons](https://tabler.io/icons) (MIT). Font: Inter (OFL).

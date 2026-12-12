@@ -1,0 +1,54 @@
+name: Build weather card
+
+on:
+  schedule:
+    # GitHub's clock is UTC. These times cover Central time in winter (UTC-6) and
+    # summer (UTC-5); build.py --scheduled only builds when it's actually
+    # ~5:30 AM, ~6:00 AM (backup) or ~4:00 PM in Arlington.
+    - cron: "30 10,11 * * *"
+    - cron: "0 11,12 * * *"
+    - cron: "0 21,22 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which day to build"
+        type: choice
+        options: [auto, today, tomorrow]
+        default: auto
+
+concurrency:
+  group: build-card
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Build the card
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python build.py --scheduled
+          else
+            python build.py --target "${{ inputs.target || 'auto' }}"
+          fi
+
+      - name: Save the card (download it from this run's page)
+        if: hashFiles('out/card.pwg') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-card
+          path: out/
+          retention-days: 7
