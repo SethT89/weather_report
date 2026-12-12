@@ -35,13 +35,22 @@ def current_status():
 
 def upload(folder):
     """Uploads the card files. status.json goes last, so the Feather never sees a
-    status for a card that isn't there yet."""
+    status for a card that isn't there yet. Each file is read back and compared,
+    so a scrambled upload fails the build instead of reaching the printer."""
     headers = _headers()
     for name in ("card.pwg", "card.png", "status.json"):
         data = (folder / name).read_bytes()
-        response = requests.put(API + name, headers=headers, data=data, timeout=60)
+        # Sent as a file (multipart form) so binary data arrives byte-for-byte.
+        response = requests.put(API + name, headers=headers, timeout=60, files={
+            "value": (name, data, "application/octet-stream"),
+            "metadata": (None, "{}", "application/json"),
+        })
         result = response.json() if response.content else {}
         if not response.ok or not result.get("success", False):
             raise RuntimeError(f"Upload of {name} failed: {response.status_code} {result}")
-        print(f"Uploaded {name} ({len(data):,} bytes)")
+        check = requests.get(API + name, headers=headers, timeout=60)
+        if check.content != data:
+            raise RuntimeError(f"{name} came back different ({len(check.content):,} bytes "
+                               f"instead of {len(data):,})")
+        print(f"Uploaded and checked {name} ({len(data):,} bytes)")
     return json.loads((folder / "status.json").read_text())
