@@ -21,6 +21,7 @@ from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup
 from PIL import Image
 
+import cloud
 import pwg
 import rules
 import settings as S
@@ -103,6 +104,7 @@ def main():
     parser.add_argument("--forecast-file", help="use a saved forecast instead of fetching")
     parser.add_argument("--now", help="pretend it's this local time (for testing)")
     parser.add_argument("--out", default="out")
+    parser.add_argument("--upload", action="store_true", help="put the card in Cloudflare KV")
     args = parser.parse_args()
 
     tz = ZoneInfo(S.TIMEZONE)
@@ -116,6 +118,17 @@ def main():
         target = "tomorrow" if now.hour >= S.TOMORROW_AFTER_HOUR else "today"
     day_date = now.date() + timedelta(days=1 if target == "tomorrow" else 0)
     print(f"Building the card for {day_date:%A %B %d} ({target}), local time {now:%I:%M %p}")
+
+    if args.upload and not cloud.available():
+        print("No CLOUDFLARE_API_TOKEN, so the card won't be uploaded.")
+        args.upload = False
+    if args.scheduled and args.upload:
+        status = cloud.current_status()
+        if status and status.get("date") == day_date.isoformat():
+            built = datetime.fromisoformat(status["built_at"])
+            if now - built < timedelta(minutes=S.SKIP_IF_BUILT_WITHIN_MINUTES):
+                print(f"A card for this day was already built at {built:%I:%M %p}. Skipping.")
+                return 0
 
     forecast = (json.loads(Path(args.forecast_file).read_text()) if args.forecast_file
                 else fetch_forecast())
@@ -142,6 +155,9 @@ def main():
     }
     (out / "status.json").write_text(json.dumps(status, indent=2))
     print(f"Done: {len(data):,} bytes, zoom {zoom}. Files in {out}/")
+    if args.upload:
+        cloud.upload(out)
+        print("Card is live in Cloudflare KV.")
     return 0
 
 

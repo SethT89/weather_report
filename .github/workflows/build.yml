@@ -37,12 +37,14 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Build the card
+      - name: Build the card and upload it
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            python build.py --scheduled
+            python build.py --scheduled --upload
           else
-            python build.py --target "${{ inputs.target || 'auto' }}"
+            python build.py --upload --target "${{ inputs.target || 'auto' }}"
           fi
 
       - name: Save the card (download it from this run's page)

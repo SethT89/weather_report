@@ -25,3 +25,11 @@ RAIN_GEAR = 40         # rain chance at/above this: rain jacket + boots
 RAIN_CARD = 20         # rain chance at/above this: Rain earns a fact card
 WIND_CARD = 15         # wind at/above this: Wind earns a fact card, banner says breezy
 HOT = 90               # high at/above this: "drink water" tip
+
+# Cloudflare (not secret; the API token is a GitHub secret)
+CLOUDFLARE_ACCOUNT_ID = "289ae84267f635a1d9b038f5fa3fc75d"
+KV_NAMESPACE_ID = "950165309b254d0abf6fece5150b618e"
+
+# A scheduled run skips building if a card for the same day was built this recently
+# (so the 6:00 AM backup doesn't redo a good 5:30 AM card).
+SKIP_IF_BUILT_WITHIN_MINUTES = 90
