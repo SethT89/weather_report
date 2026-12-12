@@ -37,7 +37,6 @@
   .dots .line { position: absolute; left: 16.6%; right: 16.6%; top: 50%; border-top: 2px solid #111; }
   .dot { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #111; background: #fff;
          margin: 0 auto; position: relative; box-sizing: border-box; }
-  .dot.hot { background: #111; }
   .temp { font-size: 24px; font-weight: 600; }
 
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
@@ -86,7 +85,7 @@
     </div>
     <div class="row3 dots">
       <div class="line"></div>
-      {% for p in timeline %}<div class="dot{% if p.hot %} hot{% endif %}"></div>{% endfor %}
+      {% for p in timeline %}<div class="dot"></div>{% endfor %}
     </div>
     <div class="row3">
       {% for p in timeline %}<p class="temp">{{ p.temp }}°</p>{% endfor %}

@@ -97,9 +97,6 @@ def timeline(day):
                   ("weather/sunset", "Sunset", day.sunset)]
     result = [{"icon": icon, "label": label, "time": clock(when), "temp": day.temp_at(when)}
               for icon, label, when in points]
-    warmest = max(p["temp"] for p in result)
-    for p in result:
-        p["hot"] = p["temp"] == warmest
     return result
 
 
