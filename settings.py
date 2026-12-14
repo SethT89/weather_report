@@ -14,15 +14,54 @@ TOMORROW_AFTER_HOUR = 15
 #                 "my day" = Morning / Recess / After school (weekends: Morning / Lunch / Afternoon)
 TIMELINE_STYLE = "sun"
 
-# Outfit rule thresholds (degrees F, percent, mph)
+# ---------------------------------------------------------------------------------------
+# Sofia's outdoor moments. The outfit, rain/snow gear and tips only care about these.
+# (name, start, end) as "H:MM" in 24-hour time. "park" is a sometimes-thing: it only
+# adds a tip, it never changes what she wears.
+SCHOOL_DAY_MOMENTS = [
+    ("drop-off", "7:30", "8:15"),
+    ("recess", "11:15", "12:00"),
+    ("pickup", "15:30", "16:00"),
+    ("park", "16:00", "18:00"),
+]
+# Weekends and no-school days
+HOME_DAY_MOMENTS = [
+    ("morning", "8:00", "11:00"),
+    ("midday", "11:00", "14:00"),
+    ("afternoon", "14:00", "18:00"),
+]
+
+# Arlington ISD 2026-27 (elementary). First and last day, then days with no school.
+# Check against the official calendar at aisd.net once a year.
+SCHOOL_YEAR = ("2026-08-12", "2027-05-26")
+NO_SCHOOL = [
+    "2026-09-07",                      # Labor Day
+    "2026-09-08",                      # Student holiday
+    "2026-10-09",                      # Student holiday / parent conferences
+    "2026-11-02", "2026-11-03",        # Student holidays
+    ("2026-11-23", "2026-11-27"),      # Thanksgiving break
+    ("2026-12-21", "2027-01-05"),      # Winter break + student holidays
+    "2027-01-18",                      # MLK Day
+    "2027-02-12",                      # Student holiday / parent conferences
+    "2027-02-15", "2027-02-16",        # Student holidays
+    ("2027-03-15", "2027-03-19"),      # Spring break
+    "2027-03-26",                      # Student holiday (bad-weather make-up day if needed)
+    "2027-04-23",                      # Student holiday (bad-weather make-up day if needed)
+]
+
+# ---------------------------------------------------------------------------------------
+# Rain and snow: how sure does the forecast have to be?
+LIKELY = 50            # chance at/above this during a moment: plan for it (gear, banner)
+POSSIBLE = 20          # chance at/above this: mention it with its timing; below: ignore
+SNOW_DAY_INCHES = 0.5  # snow during her day (or on the ground at drop-off) for "Snow day!"
+
+# Outfit rule thresholds (degrees F, mph). "Morning" = drop-off (or 8 AM on home days).
 FREEZING = 35          # morning below this: warm coat, hat, gloves
 COAT = 50              # morning below this: coat
 HOODIE = 65            # morning below this: hoodie
-SHORT_SLEEVES = 75     # afternoon at/above this: T-shirt, no extra layer needed
-SHORTS = 80            # afternoon at/above this (and a mild morning): shorts
-LAYERS_SWING = 15      # afternoon this much warmer than morning: "take it off at recess"
-RAIN_GEAR = 40         # rain chance at/above this: rain jacket + boots
-RAIN_CARD = 20         # rain chance at/above this: Rain earns a fact card
+SHORT_SLEEVES = 75     # later in the day at/above this: T-shirt, no extra layer needed
+SHORTS = 80            # later in the day at/above this (and a mild morning): shorts
+LAYERS_SWING = 15      # later this much warmer than morning: "take it off at recess"
 WIND_CARD = 15         # wind at/above this: Wind earns a fact card, banner says breezy
 HOT = 90               # high at/above this: "drink water" tip
 

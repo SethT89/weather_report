@@ -42,7 +42,7 @@ def fetch_forecast():
         "latitude": S.LATITUDE, "longitude": S.LONGITUDE, "timezone": S.TIMEZONE,
         "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "precipitation_unit": "inch",
         "forecast_days": 3,
-        "hourly": "temperature_2m,precipitation_probability,weather_code",
+        "hourly": "temperature_2m,precipitation_probability,weather_code,snowfall",
         "daily": ("weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
                   "sunrise,sunset,wind_speed_10m_max,snowfall_sum"),
     })
@@ -133,9 +133,13 @@ def main():
     forecast = (json.loads(Path(args.forecast_file).read_text()) if args.forecast_file
                 else fetch_forecast())
     day, context = rules.card(forecast, day_date)
+    print(rules.explain(day))
     context["report"] = words.report(day, context)
     print("Banner:", context["banner"])
+    print("Facts:", " | ".join(f"{f['label']} {f['value']}" for col in context["facts"] for f in col))
     print("Outfit:", ", ".join(i["label"] for i in context["outfit"]), "|", context["tip"])
+    if context["park"]:
+        print("Park:", context["park"])
     print("Report:", context["report"])
 
     pixels, zoom = screenshot(render_html(context))
