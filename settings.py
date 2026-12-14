@@ -11,23 +11,23 @@ TIMEZONE = "America/Chicago"
 TOMORROW_AFTER_HOUR = 15
 
 # Timeline style: "sun" = Sunrise / Midday / Sunset
-#                 "my day" = Morning / Recess / After school (weekends: Morning / Lunch / Afternoon)
+#                 "my day" = Morning / Lunch / Afternoon
 TIMELINE_STYLE = "sun"
 
 # ---------------------------------------------------------------------------------------
-# Sofia's outdoor moments. The outfit, rain/snow gear and tips only care about these.
-# (name, start, end) as "H:MM" in 24-hour time. "park" is a sometimes-thing: it only
-# adds a tip, it never changes what she wears.
-SCHOOL_DAY_MOMENTS = [
-    ("drop-off", "7:30", "8:15"),
-    ("recess", "11:15", "12:00"),
-    ("pickup", "15:30", "16:00"),
-    ("park", "16:00", "18:00"),
+# Times of day that matter for clothes. The outfit, rain/snow gear and tips only look at
+# these. (name, start, end) as "H:MM" in 24-hour time. Rain/snow before the first one
+# counts as "early". "evening" is optional: it only adds a tip, never changes the outfit.
+WEEKDAY_TIMES = [
+    ("morning", "7:30", "8:15"),
+    ("lunch", "11:15", "12:00"),
+    ("afternoon", "15:30", "16:00"),
+    ("evening", "16:00", "18:00"),
 ]
-# Weekends and no-school days
-HOME_DAY_MOMENTS = [
+# Weekends and days off
+DAY_OFF_TIMES = [
     ("morning", "8:00", "11:00"),
-    ("midday", "11:00", "14:00"),
+    ("lunch", "11:00", "14:00"),
     ("afternoon", "14:00", "18:00"),
 ]
 
@@ -53,15 +53,15 @@ NO_SCHOOL = [
 # Rain and snow: how sure does the forecast have to be?
 LIKELY = 50            # chance at/above this during a moment: plan for it (gear, banner)
 POSSIBLE = 20          # chance at/above this: mention it with its timing; below: ignore
-SNOW_DAY_INCHES = 0.5  # snow during her day (or on the ground at drop-off) for "Snow day!"
+SNOW_DAY_INCHES = 0.5  # snow during the day (or on the ground in the morning) for "Snow day!"
 
-# Outfit rule thresholds (degrees F, mph). "Morning" = drop-off (or 8 AM on home days).
+# Outfit rule thresholds (degrees F, mph). "Morning" = the first time of day above.
 FREEZING = 35          # morning below this: warm coat, hat, gloves
 COAT = 50              # morning below this: coat
 HOODIE = 65            # morning below this: hoodie
 SHORT_SLEEVES = 75     # later in the day at/above this: T-shirt, no extra layer needed
 SHORTS = 80            # later in the day at/above this (and a mild morning): shorts
-LAYERS_SWING = 15      # later this much warmer than morning: "take it off at recess"
+LAYERS_SWING = 15      # later this much warmer than morning: "take it off by lunch"
 WIND_CARD = 15         # wind at/above this: Wind earns a fact card, banner says breezy
 HOT = 90               # high at/above this: "drink water" tip
 

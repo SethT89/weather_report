@@ -39,7 +39,7 @@ SKY = {
              "Get ready for snow!"],
     "storm": ["Thunderstorms are rolling in, so listen for the rumble!"],
 }
-# Rain or snow at one of Sofia's moments. {when} becomes "this morning", "after school", ...
+# Rain or snow at one of the times of day. {when} becomes "this morning", "this afternoon", ...
 COMING = {
     "rain": ["Rain is coming {when}, so bring your rain jacket!",
              "Get ready to splash, rain is coming {when}!"],
@@ -84,8 +84,8 @@ def report(day, card):
             "high": day.high, "wind": day.wind}
     lines = [pick(OPENERS_WEEKEND if day.weekend else OPENERS_WEEKDAY), pick(INTROS)]
 
-    likely = day.events(include_park=False, level="likely")
-    possible = day.events(include_park=False)
+    likely = day.events(include_optional=False, level="likely")
+    possible = day.events(include_optional=False)
     if likely:
         top = day.headline
         lines.append(pick(COMING[top.kind]).replace("{when}", rules.WHEN[top.name]))
@@ -115,8 +115,7 @@ def report(day, card):
 
     outer = card["outer"]
     if outer and day.swing >= 15 and not likely:
-        when = "by lunch" if day.weekend else "by recess"
-        lines.append(f"{outer['label']} in the morning, off {when}.")
+        lines.append(f"{outer['label']} in the morning, off by lunch.")
     else:
         label = card["outfit"][0]["label"]
         if label[1:2] != "-":                    # keep "T-shirt" as is

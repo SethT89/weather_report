@@ -1,8 +1,8 @@
 """Turns a forecast into everything the card shows (except the weather report script).
 
-Rain and snow are judged hour by hour, and only during Sofia's outdoor moments
-(drop-off, recess, pickup, park; or morning/midday/afternoon on days with no school).
-A shower at 3 AM doesn't make it a rainy day.
+Rain and snow are judged hour by hour, and only during the times of day that matter
+(morning, lunch, afternoon, evening; set in settings.py). A shower at 3 AM doesn't make
+it a rainy day.
 """
 from datetime import date, datetime, timedelta
 
@@ -29,12 +29,11 @@ NOUN = {"storm": "storms", "ice": "ice", "snow": "snow", "rain": "rain", "drizzl
 LABEL = {"storm": "Storms", "ice": "Ice", "snow": "Snow", "rain": "Rain", "drizzle": "Rain"}
 
 # How each moment is said on the card
-WHEN = {"early": "early", "drop-off": "this morning", "recess": "around recess",
-        "pickup": "after school", "park": "late afternoon",
-        "morning": "this morning", "midday": "midday", "afternoon": "this afternoon"}
-SHORT_WHEN = {"early": "early", "drop-off": "at drop-off", "recess": "at recess",
-              "pickup": "at pickup", "park": "at the park",
-              "morning": "in the morning", "midday": "at midday", "afternoon": "in the afternoon"}
+WHEN = {"early": "early", "morning": "this morning", "lunch": "around lunch",
+        "afternoon": "this afternoon", "evening": "this evening"}
+SHORT_WHEN = {"early": "early", "morning": "in the morning", "lunch": "at lunch",
+              "afternoon": "in the afternoon", "evening": "this evening"}
+OPTIONAL = "evening"        # only adds a tip; never changes the outfit
 
 
 def weather_kind(code):
@@ -63,7 +62,7 @@ def is_school_day(day):
 
 
 class Moment:
-    """One stretch of time (e.g. recess): its temperature and any rain or snow."""
+    """One stretch of time (e.g. lunch): its temperature and any rain or snow."""
 
     def __init__(self, day, name, start, end):
         self.name = name
@@ -88,12 +87,12 @@ class Moment:
 
 
 class Day:
-    """One day of forecast, seen through Sofia's outdoor moments."""
+    """One day of forecast, seen through the times of day that matter."""
 
     def __init__(self, forecast, day):
         self.date = day
         self.school = is_school_day(day)
-        self.weekend = not self.school           # wording: no "recess" on days off
+        self.weekend = not self.school           # wording for days off
         daily = forecast["daily"]
         i = daily["time"].index(day.isoformat())
         self.high = round(daily["temperature_2m_max"][i])
@@ -114,7 +113,7 @@ class Day:
                 "temp": temp, "chance": chance or 0, "code": code,
                 "kind": weather_kind(code), "snow": snow or 0}
 
-        plan = S.SCHOOL_DAY_MOMENTS if self.school else S.HOME_DAY_MOMENTS
+        plan = S.WEEKDAY_TIMES if self.school else S.DAY_OFF_TIMES
         self.moments = [Moment(self, name, self.at(*_clock(a)), self.at(*_clock(b)))
                         for name, a, b in plan]
         self.early = Moment(self, "early", self.at(0), self.moments[0].start)
@@ -144,8 +143,8 @@ class Day:
     # ---- what the day is like ----
     @property
     def main_moments(self):
-        """The moments that decide what she wears and brings (not the park)."""
-        return [m for m in self.moments if m.name != "park"]
+        """The times that decide what she wears and brings (not the optional evening)."""
+        return [m for m in self.moments if m.name != OPTIONAL]
 
     @property
     def morning(self):
@@ -178,15 +177,15 @@ class Day:
         return sum(h["snow"] for h in self.hours_between(self.moments[0].start,
                                                           self.moments[-1].end))
 
-    def events(self, include_park=True, level="possible"):
+    def events(self, include_optional=True, level="possible"):
         """Moments with rain/snow, in time order."""
-        moments = self.moments if include_park else self.main_moments
+        moments = self.moments if include_optional else self.main_moments
         return [m for m in moments if getattr(m, level)]
 
     @property
     def headline(self):
         """The single most important rain/snow moment (likely beats possible)."""
-        wet = self.events(include_park=False)
+        wet = self.events(include_optional=False)
         if not wet:
             return None
         return max(wet, key=lambda m: (m.likely, -WET.index(m.kind), m.chance))
@@ -194,7 +193,7 @@ class Day:
     @property
     def kind(self):
         """Overall kind of day, for the big icon."""
-        likely = self.events(include_park=False, level="likely")
+        likely = self.events(include_optional=False, level="likely")
         if likely:
             return min((m.kind for m in likely), key=WET.index)
         if self.snow_on_ground:
@@ -212,8 +211,8 @@ def timeline(day):
             points = [("weather/sunrise", "Morning", day.at(8)), ("weather/sun", "Lunch", day.at(12)),
                       ("weather/sunset", "Afternoon", day.at(15))]
         else:
-            points = [("weather/sunrise", "Morning", day.at(7, 30)), ("weather/sun", "Recess", day.at(12)),
-                      ("weather/sunset", "After school", day.at(15, 30))]
+            points = [("weather/sunrise", "Morning", day.at(7, 30)), ("weather/sun", "Lunch", day.at(12)),
+                      ("weather/sunset", "Afternoon", day.at(15, 30))]
     else:
         mid_icon = "weather/" + ("sun" if day.sky in ("clear", "partly") else KIND_ICON[day.sky])
         points = [("weather/sunrise", "Sunrise", day.sunrise), (mid_icon, "Midday", day.at(12)),
@@ -224,7 +223,7 @@ def timeline(day):
 
 def banner(day):
     """Returns (text, alert). Big days get a black 'alert' banner."""
-    likely = day.events(include_park=False, level="likely")
+    likely = day.events(include_optional=False, level="likely")
     kinds = {m.kind for m in likely}
     if "ice" in kinds:
         return "Icy day! Careful steps!", True
@@ -239,7 +238,7 @@ def banner(day):
         if len(likely) >= 2:
             return {"snow": "Snowy day", "drizzle": "Drizzly day"}.get(top.kind, "Rainy day"), False
         return f"{LABEL[top.kind]} {WHEN[top.name]}", False
-    if day.events(include_park=False):
+    if day.events(include_optional=False):
         return f"{sky}, chance of {NOUN[day.headline.kind]}", False
     if day.early.possible:
         noun = "Flurries" if day.early.kind == "snow" else "Showers"
@@ -287,9 +286,9 @@ def facts(day):
 
 def outfit(day):
     """Returns (list of items, the outer layer item or None).
-    She wears what drop-off (or the morning) needs; things only needed later are packed."""
+    She wears what the morning needs; things only needed later are packed."""
     m, later = day.morning, day.later
-    worn_moments = day.main_moments[:2]                 # drop-off + recess / morning + midday
+    worn_moments = day.main_moments[:2]                 # morning + lunch
     wet_now = [x for x in worn_moments if x.likely and x.kind in ("rain", "drizzle", "storm")]
     snowy = day.snow_on_ground or any(x.likely and x.kind in ("snow", "ice") for x in worn_moments)
 
@@ -327,7 +326,7 @@ def outfit(day):
 
 
 def tip(day, outer, items):
-    likely = day.events(include_park=False, level="likely")
+    likely = day.events(include_optional=False, level="likely")
     kinds = {x.kind for x in likely}
     if "ice" in kinds:
         return "Walk slowly, it might be slippery!"
@@ -339,18 +338,17 @@ def tip(day, outer, items):
     if likely and wearing_rain_gear:
         return "Keep your rain jacket handy!"
     if likely:                               # rain only later in the day
-        when = "for pickup" if day.school else "for later"
-        return f"Pack your rain jacket {when}!"
+        return "Pack your rain jacket for later!"
     if outer and day.swing >= S.LAYERS_SWING:
-        if day.weekend:
-            top = items[1]["label"] if len(items) > 1 else "T-shirt"
-            return f"{outer['label']} for the morning, {top} by lunch!"
-        return f"Take your {outer['label'].lower()} off at recess!"
+        top = items[1]["label"] if len(items) > 1 else "T-shirt"
+        if top[1:2] != "-":                      # keep "T-shirt" as is
+            top = top.lower()
+        return f"{outer['label']} for the morning, {top} by lunch!"
     if day.morning < S.FREEZING:
         return "Bundle up, it's freezing out!"
     if day.high >= S.HOT:
         return "It's hot! Drink lots of water."
-    if day.events(include_park=False):
+    if day.events(include_optional=False):
         return f"Small chance of {NOUN[day.headline.kind]}, so check the sky!"
     if outer and outer["icon"] in ("coat", "heavy-coat"):
         if day.wind >= S.WIND_CARD:
@@ -359,19 +357,19 @@ def tip(day, outer, items):
     return "Comfy clothes kind of day!"
 
 
-def park_tip(day):
-    """School days only: one line about the park after school (a sometimes-thing)."""
-    park = next((m for m in day.moments if m.name == "park"), None)
-    if park is None:
+def evening_tip(day):
+    """One line about playing outside in the evening (only on days that list an evening)."""
+    evening = next((m for m in day.moments if m.name == OPTIONAL), None)
+    if evening is None:
         return None
-    if park.possible:
-        return f"Park later? It might be {'snowy' if park.kind == 'snow' else 'wet'}."
-    if park.temp >= S.HOT:
-        return "Park later? It's hot, bring water!"
-    if park.temp < 45:
-        return "Park later? Bring your coat!"
-    if day.sky in ("clear", "partly") and 55 <= park.temp < 85:
-        return "Great park weather after school!"
+    if evening.possible:
+        return f"Playing outside later? It might be {'snowy' if evening.kind == 'snow' else 'wet'}."
+    if evening.temp >= S.HOT:
+        return "Playing outside later? It's hot, bring water!"
+    if evening.temp < 45:
+        return "Playing outside later? Bring your coat!"
+    if day.sky in ("clear", "partly") and 55 <= evening.temp < 85:
+        return "Great weather for playing outside later!"
     return None
 
 
@@ -391,13 +389,13 @@ def card(forecast, day_date):
         "outfit": items,
         "outer": outer,
         "tip": tip(day, outer, items),
-        "park": park_tip(day),
+        "evening": evening_tip(day),
     }
 
 
 def explain(day):
     """A plain-text summary of the moments, for the build log."""
-    lines = [f"{'School day' if day.school else 'No school'}: "
+    lines = [f"{'Weekday' if day.school else 'Day off'}: "
              f"sky {day.sky}, high {day.high}, wind {day.wind}"]
     for m in [day.early] + day.moments:
         wet = f"{m.kind} {m.chance}%" if m.kind else f"dry ({m.chance}%)"

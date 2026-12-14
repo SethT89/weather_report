@@ -53,7 +53,7 @@
   .item .icon { width: 44px; height: 44px; margin: 0 auto; }
   .item p { font-size: 13px; }
   .tip { font-size: 14px; text-align: center; border-top: 1px solid #ccc; padding-top: 8px; }
-  .park { font-size: 12px; text-align: center; color: #555; margin-top: 4px; }
+  .later { font-size: 12px; text-align: center; color: #555; margin-top: 4px; }
 
   .report { border: 2px dashed #111; border-radius: 12px; padding: 10px 12px; }
   .report .section-title { margin-bottom: 4px; }
@@ -117,7 +117,7 @@
       {% endfor %}
     </div>
     <p class="tip">{{ tip }}</p>
-    {% if park %}<p class="park">{{ park }}</p>{% endif %}
+    {% if evening %}<p class="later">{{ evening }}</p>{% endif %}
   </div>
 
   <div class="report">

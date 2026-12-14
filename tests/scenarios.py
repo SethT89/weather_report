@@ -45,9 +45,9 @@ MON, HOLIDAY = date(2026, 12, 14), date(2026, 12, 21)
 SCENARIOS = {
     "flurries_early_then_sunny": make_day(MON, COLD_TO_MILD, chance=hours(0, h3=25, h4=30, h5=30, h6=20),
                                           codes=hours(1, h3=71, h4=71, h5=71, h6=3), snow=hours(0, h4=0.1)),
-    "rain_at_pickup": make_day(MON, MILD, chance=hours(5, h15=70, h16=80, h17=60),
+    "rain_in_the_afternoon": make_day(MON, MILD, chance=hours(5, h15=70, h16=80, h17=60),
                                codes=hours(2, h15=61, h16=63, h17=61)),
-    "small_chance_at_recess": make_day(MON, MILD, chance=hours(5, h11=30, h12=25), codes=hours(3, h11=61)),
+    "small_chance_at_lunch": make_day(MON, MILD, chance=hours(5, h11=30, h12=25), codes=hours(3, h11=61)),
     "real_snow_day": make_day(MON, [28] * 24, chance=hours(80), codes=hours(73),
                               snow=hours(0.15, h0=0.2, h1=0.2, h2=0.2)),
     "rainy_morning_holiday": make_day(HOLIDAY, MILD, chance=hours(10, h8=70, h9=80, h10=60),
@@ -66,8 +66,8 @@ if __name__ == "__main__":
         print("Banner:", card["banner"], "(alert)" if card["banner_alert"] else "")
         print("Facts: ", " | ".join(f"{f['label']} {f['value']}" for col in card["facts"] for f in col))
         print("Outfit:", ", ".join(i["label"] for i in card["outfit"]), "|", card["tip"])
-        if card["park"]:
-            print("Park:  ", card["park"])
+        if card["evening"]:
+            print("Evening:", card["evening"])
         print("Report:", card["report"])
         if "--render" in sys.argv:
             path = out / f"{name}.json"

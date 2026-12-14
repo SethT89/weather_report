@@ -138,8 +138,8 @@ def main():
     print("Banner:", context["banner"])
     print("Facts:", " | ".join(f"{f['label']} {f['value']}" for col in context["facts"] for f in col))
     print("Outfit:", ", ".join(i["label"] for i in context["outfit"]), "|", context["tip"])
-    if context["park"]:
-        print("Park:", context["park"])
+    if context["evening"]:
+        print("Evening:", context["evening"])
     print("Report:", context["report"])
 
     pixels, zoom = screenshot(render_html(context))
