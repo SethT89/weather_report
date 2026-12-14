@@ -11,7 +11,8 @@ import rules  # noqa: E402
 import words  # noqa: E402
 
 
-def make_day(day, temps, chance=None, codes=None, snow=None, wind=10, sunrise="07:24", sunset="17:25"):
+def make_day(day, temps, chance=None, codes=None, snow=None, wind=10, sunrise="07:24", sunset="17:25",
+             feels=None):
     """One day of hourly data (24 values each), plus the next day as filler."""
     chance = chance or [0] * 24
     codes = codes or [1] * 24
@@ -19,7 +20,9 @@ def make_day(day, temps, chance=None, codes=None, snow=None, wind=10, sunrise="0
     nxt = day + timedelta(days=1)
     times = [f"{d}T{h:02d}:00" for d in (day, nxt) for h in range(24)]
     return {
-        "hourly": {"time": times, "temperature_2m": temps + temps, "precipitation_probability": chance + [0] * 24,
+        "hourly": {"time": times, "temperature_2m": temps + temps,
+                   "apparent_temperature": (feels or temps) + temps,
+                   "precipitation_probability": chance + [0] * 24,
                    "weather_code": codes + [1] * 24, "snowfall": snow + [0] * 24},
         "daily": {"time": [day.isoformat(), nxt.isoformat()],
                   "weather_code": [max(codes), 1], "temperature_2m_max": [max(temps)] * 2,
@@ -52,6 +55,12 @@ SCENARIOS = {
                               snow=hours(0.15, h0=0.2, h1=0.2, h2=0.2)),
     "rainy_morning_holiday": make_day(HOLIDAY, MILD, chance=hours(10, h8=70, h9=80, h10=60),
                                       codes=hours(2, h8=63, h9=63, h10=61)),
+    "windy_cold_morning": make_day(MON, COLD_TO_MILD[:7] + [38, 39, 41] + COLD_TO_MILD[10:], wind=18,
+                                   feels=[t - 9 for t in COLD_TO_MILD[:7] + [38, 39, 41] + COLD_TO_MILD[10:]]),
+    "humid_summer_day": make_day(date(2026, 8, 17), [76, 75, 75, 74, 74, 75, 77, 79, 82, 84, 86, 87,
+                                                     88, 88, 89, 88, 87, 85, 83, 81, 80, 79, 78, 77],
+                                 feels=[78, 77, 77, 76, 76, 77, 80, 83, 87, 90, 93, 95,
+                                        97, 98, 98, 97, 95, 92, 89, 86, 84, 83, 81, 79]),
 }
 
 if __name__ == "__main__":

@@ -69,6 +69,7 @@ class Moment:
         self.start, self.end = start, end
         hours = day.hours_between(start, end)
         self.temp = round((day.temp_at(start) + day.temp_at(end)) / 2)
+        self.feels = round((day.feels_at(start) + day.feels_at(end)) / 2)
         self.chance = max((h["chance"] for h in hours), default=0)
         self.snow = sum(h["snow"] for h in hours)
         kinds = [h["kind"] for h in hours if h["chance"] >= S.POSSIBLE and h["kind"] in WET]
@@ -106,12 +107,13 @@ class Day:
         def column(name, default=0):
             return hourly.get(name) or [default] * n
         self.hourly = {}
-        for t, temp, chance, code, snow in zip(hourly["time"], hourly["temperature_2m"],
-                                               column("precipitation_probability"),
-                                               column("weather_code", 3), column("snowfall")):
+        feels = hourly.get("apparent_temperature") or hourly["temperature_2m"]
+        for t, temp, fl, chance, code, snow in zip(hourly["time"], hourly["temperature_2m"], feels,
+                                                   column("precipitation_probability"),
+                                                   column("weather_code", 3), column("snowfall")):
             self.hourly[datetime.fromisoformat(t)] = {
-                "temp": temp, "chance": chance or 0, "code": code,
-                "kind": weather_kind(code), "snow": snow or 0}
+                "temp": temp, "feels": temp if fl is None else fl, "chance": chance or 0,
+                "code": code, "kind": weather_kind(code), "snow": snow or 0}
 
         plan = S.WEEKDAY_TIMES if self.school else S.DAY_OFF_TIMES
         self.moments = [Moment(self, name, self.at(*_clock(a)), self.at(*_clock(b)))
@@ -132,13 +134,20 @@ class Day:
             t += timedelta(hours=1)
         return result
 
-    def temp_at(self, when):
-        """Temperature at any time, blended between the two nearest hours."""
+    def _blend(self, when, key):
         before = when.replace(minute=0, second=0, microsecond=0)
-        t0 = self.hourly[before]["temp"]
-        t1 = self.hourly.get(before + timedelta(hours=1), {"temp": t0})["temp"]
+        t0 = self.hourly[before][key]
+        t1 = self.hourly.get(before + timedelta(hours=1), {key: t0})[key]
         frac = (when - before).total_seconds() / 3600
         return round(t0 + (t1 - t0) * frac)
+
+    def temp_at(self, when):
+        """Temperature at any time, blended between the two nearest hours."""
+        return self._blend(when, "temp")
+
+    def feels_at(self, when):
+        """Feels-like temperature (wind chill / heat index) at any time."""
+        return self._blend(when, "feels")
 
     # ---- what the day is like ----
     @property
@@ -151,12 +160,43 @@ class Day:
         return self.moments[0].temp
 
     @property
+    def dress(self):
+        """Temperature to dress for in the morning: the real one or the feels-like, whichever is colder."""
+        return min(self.morning, self.moments[0].feels)
+
+    @property
+    def feels_high(self):
+        """Hottest feels-like temperature while she's out (not the optional evening)."""
+        hours = self.hours_between(self.moments[0].start, self.main_moments[-1].end)
+        return round(max((h["feels"] for h in hours), default=self.high))
+
+    @property
+    def feels_note(self):
+        """('cold', real, feels) or ('hot', real, feels) when it's FEELS_LIKE_GAP+ off; else None."""
+        first = self.moments[0]
+        if first.temp - first.feels >= S.FEELS_LIKE_GAP:
+            return "cold", first.temp, first.feels
+        if self.feels_high - self.high >= S.FEELS_LIKE_GAP:
+            return "hot", self.high, self.feels_high
+        return None
+
+    @property
+    def hot(self):
+        return self.high >= S.HOT or self.feels_high >= S.HOT
+
+    @property
     def later(self):
-        return max(m.temp for m in self.main_moments[1:])
+        """Warmest later moment, counting wind chill (a windy 46° isn't T-shirt weather)."""
+        return max(min(m.temp, m.feels) for m in self.main_moments[1:])
 
     @property
     def swing(self):
-        return self.later - self.morning
+        return self.later - self.dress
+
+    @property
+    def layers(self):
+        """Big warm-up AND warm enough later to actually take the layer off."""
+        return self.swing >= S.LAYERS_SWING and self.later >= S.COAT
 
     @property
     def sky(self):
@@ -217,8 +257,12 @@ def timeline(day):
         mid_icon = "weather/" + ("sun" if day.sky in ("clear", "partly") else KIND_ICON[day.sky])
         points = [("weather/sunrise", "Sunrise", day.sunrise), (mid_icon, "Midday", day.at(12)),
                   ("weather/sunset", "Sunset", day.sunset)]
-    return [{"icon": icon, "label": label, "time": clock(when), "temp": day.temp_at(when)}
-            for icon, label, when in points]
+    result = []
+    for icon, label, when in points:
+        temp, feels = day.temp_at(when), day.feels_at(when)
+        result.append({"icon": icon, "label": label, "time": clock(when), "temp": temp,
+                       "feels": feels if abs(feels - temp) >= S.FEELS_LIKE_GAP else None})
+    return result
 
 
 def banner(day):
@@ -246,9 +290,9 @@ def banner(day):
 
     if day.wind >= S.WIND_CARD:
         return sky + " and breezy", False
-    if day.high >= S.HOT:
+    if day.hot:
         return sky + " and hot", False
-    if day.swing >= S.LAYERS_SWING:
+    if day.layers:
         return sky + " and warming up", False
     if day.high < 50:
         return sky + " and chilly", False
@@ -287,7 +331,7 @@ def facts(day):
 def outfit(day):
     """Returns (list of items, the outer layer item or None).
     She wears what the morning needs; things only needed later are packed."""
-    m, later = day.morning, day.later
+    m, later = day.dress, day.later
     worn_moments = day.main_moments[:2]                 # morning + lunch
     wet_now = [x for x in worn_moments if x.likely and x.kind in ("rain", "drizzle", "storm")]
     snowy = day.snow_on_ground or any(x.likely and x.kind in ("snow", "ice") for x in worn_moments)
@@ -339,14 +383,20 @@ def tip(day, outer, items):
         return "Keep your rain jacket handy!"
     if likely:                               # rain only later in the day
         return "Pack your rain jacket for later!"
-    if outer and day.swing >= S.LAYERS_SWING:
+    if outer and day.layers:
         top = items[1]["label"] if len(items) > 1 else "T-shirt"
         if top[1:2] != "-":                      # keep "T-shirt" as is
             top = top.lower()
         return f"{outer['label']} for the morning, {top} by lunch!"
-    if day.morning < S.FREEZING:
+    note = day.feels_note
+    if note and note[0] == "cold" and outer:
+        cause = " with the wind" if day.wind >= 10 else ""
+        return f"Feels like {note[2]}°{cause}! Zip up your {outer['label'].lower()}!"
+    if day.dress < S.FREEZING:
         return "Bundle up, it's freezing out!"
-    if day.high >= S.HOT:
+    if note and note[0] == "hot":
+        return f"Feels like {note[2]}°! Drink lots of water."
+    if day.hot:
         return "It's hot! Drink lots of water."
     if day.events(include_optional=False):
         return f"Small chance of {NOUN[day.headline.kind]}, so check the sky!"
@@ -364,9 +414,9 @@ def evening_tip(day):
         return None
     if evening.possible:
         return f"Playing outside later? It might be {'snowy' if evening.kind == 'snow' else 'wet'}."
-    if evening.temp >= S.HOT:
+    if max(evening.temp, evening.feels) >= S.HOT:
         return "Playing outside later? It's hot, bring water!"
-    if evening.temp < 45:
+    if min(evening.temp, evening.feels) < 45:
         return "Playing outside later? Bring your coat!"
     if day.sky in ("clear", "partly") and 55 <= evening.temp < 85:
         return "Great weather for playing outside later!"
@@ -400,5 +450,6 @@ def explain(day):
     for m in [day.early] + day.moments:
         wet = f"{m.kind} {m.chance}%" if m.kind else f"dry ({m.chance}%)"
         snow = f", snow {m.snow:.1f} in" if m.snow else ""
-        lines.append(f"  {m.name:<10} {m.start:%H:%M}-{m.end:%H:%M}  {m.temp:>3}°  {wet}{snow}")
+        lines.append(f"  {m.name:<10} {m.start:%H:%M}-{m.end:%H:%M}  {m.temp:>3}° "
+                     f"(feels {m.feels:>3}°)  {wet}{snow}")
     return "\n".join(lines)

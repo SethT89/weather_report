@@ -38,6 +38,7 @@
   .dot { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #111; background: #fff;
          margin: 0 auto; position: relative; box-sizing: border-box; }
   .temp { font-size: 24px; font-weight: 600; }
+  .feels { font-size: 13px; font-weight: 600; margin-top: 2px; }
 
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
   .facts .col { display: flex; flex-direction: column; gap: 8px; }
@@ -89,7 +90,7 @@
       {% for p in timeline %}<div class="dot"></div>{% endfor %}
     </div>
     <div class="row3">
-      {% for p in timeline %}<p class="temp">{{ p.temp }}°</p>{% endfor %}
+      {% for p in timeline %}<div><p class="temp">{{ p.temp }}°</p>{% if p.feels is not none %}<p class="feels">feels {{ p.feels }}°</p>{% endif %}</div>{% endfor %}
     </div>
   </div>
 

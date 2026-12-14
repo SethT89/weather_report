@@ -110,11 +110,20 @@ def report(day, card):
     else:
         lines.append(f"It's {feel(day.morning)} today, around {day.morning} to {day.high} degrees.")
 
+    note = day.feels_note
+    if note and note[0] == "cold":
+        if day.wind >= 10:
+            lines.append(f"But the wind makes it feel like {note[2]} degrees!")
+        else:
+            lines.append(f"But it will feel like {note[2]} degrees!")
+    elif note:
+        lines.append(f"But the sticky air makes it feel like {note[2]} degrees!")
+
     if day.wind >= 15:
         lines.append(pick(WINDY))
 
     outer = card["outer"]
-    if outer and day.swing >= 15 and not likely:
+    if outer and day.layers and not likely:
         lines.append(f"{outer['label']} in the morning, off by lunch.")
     else:
         label = card["outfit"][0]["label"]

@@ -63,7 +63,8 @@ SHORT_SLEEVES = 75     # later in the day at/above this: T-shirt, no extra layer
 SHORTS = 80            # later in the day at/above this (and a mild morning): shorts
 LAYERS_SWING = 15      # later this much warmer than morning: "take it off by lunch"
 WIND_CARD = 15         # wind at/above this: Wind earns a fact card, banner says breezy
-HOT = 90               # high at/above this: "drink water" tip
+HOT = 90               # high (or feels-like) at/above this: "drink water" tip
+FEELS_LIKE_GAP = 8     # say "feels like" when it's this many degrees off the real temperature
 
 # Cloudflare (not secret; the API token is a GitHub secret)
 CLOUDFLARE_ACCOUNT_ID = "289ae84267f635a1d9b038f5fa3fc75d"
