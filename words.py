@@ -57,8 +57,8 @@ MAYBE = {
 }
 # Rain or snow only very early, before she's out the door
 EARLY = {
-    "snow": ["There might be a few snowflakes early, but then it clears up!"],
-    "default": ["There might be a few sprinkles early, but then it clears up!"],
+    "snow": ["There might be a few snowflakes early, but then they stop!"],
+    "default": ["There might be a few sprinkles early, but then it dries out!"],
 }
 WINDY = ["Hold on to your hat, it's a breezy one, with wind up to {wind} miles per hour!",
          "It's a windy one, with gusts up to {wind} miles per hour!"]

@@ -352,6 +352,10 @@ def tip(day, outer, items):
         return "It's hot! Drink lots of water."
     if day.events(include_park=False):
         return f"Small chance of {NOUN[day.headline.kind]}, so check the sky!"
+    if outer and outer["icon"] in ("coat", "heavy-coat"):
+        if day.wind >= S.WIND_CARD:
+            return f"Windy and chilly! Zip up your {outer['label'].lower()}!"
+        return f"Chilly day! Keep your {outer['label'].lower()} on."
     return "Comfy clothes kind of day!"
 
 
